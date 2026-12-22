@@ -65,3 +65,9 @@ with gr.Blocks(theme=gr.themes.Soft()) as app:
     )
 
 app.launch()
+
+import spaces
+
+@spaces.GPU(duration=1)
+def _zero_gpu_compatibility():
+    return None
