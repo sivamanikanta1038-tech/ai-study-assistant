@@ -1,44 +1,56 @@
+
 import os
 import gradio as gr
 from groq import Groq
 
-client = Groq(api_key=os.environ["GROQ_API_KEY"])
-
 
 def study_assistant_ui(user_prompt):
+    if not user_prompt or not user_prompt.strip():
+        return "Please enter a question first."
 
-    if not user_prompt.strip():
-        return "Please enter a question first!"
+    api_key = os.getenv("GROQ_API_KEY")
 
-    response = client.chat.completions.create(
-        model="openai/gpt-oss-20b",
-        messages=[
-            {
-                "role": "system",
-                "content": "You are a friendly AI study assistant. Explain concepts in simple language with clear headings and examples."
-            },
-            {
-                "role": "user",
-                "content": user_prompt
-            }
-        ]
-    )
+    if not api_key:
+        return "API key is not configured. Please contact the administrator."
 
-    return response.choices[0].message.content
+    try:
+        client = Groq(api_key=api_key)
+
+        response = client.chat.completions.create(
+            model="openai/gpt-oss-20b",
+            messages=[
+                {
+                    "role": "system",
+                    "content": (
+                        "You are a friendly AI study assistant. "
+                        "Explain difficult topics in simple language. "
+                        "Use headings, examples and step-by-step explanations."
+                    )
+                },
+                {
+                    "role": "user",
+                    "content": user_prompt
+                }
+            ]
+        )
+
+        return response.choices[0].message.content
+
+    except Exception as e:
+        return f"Something went wrong: {str(e)}"
 
 
 with gr.Blocks(theme=gr.themes.Soft()) as app:
 
     gr.Markdown("# 🎓 AI Study Assistant")
-
     gr.Markdown(
-        "Learn difficult concepts easily with your personal AI tutor."
+        "Your personal AI tutor. Learn difficult concepts easily."
     )
 
     question = gr.Textbox(
         label="What do you want to learn today?",
-        placeholder="Example: Explain Generative AI with a simple example...",
-        lines=3
+        placeholder="Example: Explain Generative AI with examples...",
+        lines=4
     )
 
     explain_btn = gr.Button(
@@ -46,7 +58,7 @@ with gr.Blocks(theme=gr.themes.Soft()) as app:
         variant="primary"
     )
 
-    answer = gr.Markdown()
+    answer = gr.Markdown(label="Your AI Explanation")
 
     explain_btn.click(
         fn=study_assistant_ui,
@@ -54,20 +66,13 @@ with gr.Blocks(theme=gr.themes.Soft()) as app:
         outputs=answer
     )
 
-    gr.Examples(
-        examples=[
-            "Explain Generative AI in simple words",
-            "Explain Python functions with examples",
-            "What is an API and how does it work?",
-            "Explain Machine Learning like I am a beginner"
-        ],
-        inputs=question
+    gr.Markdown("---")
+    gr.Markdown("Made with ❤️ using Groq AI")
+
+
+if __name__ == "__main__":
+    app.launch(
+        server_name="0.0.0.0",
+        server_port=int(os.environ.get("PORT", "10000")),
+        share=False
     )
-
-app.launch()
-
-import spaces
-
-@spaces.GPU(duration=1)
-def _zero_gpu_compatibility():
-    return None
